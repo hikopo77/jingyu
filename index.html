@@ -1,0 +1,1675 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>静语 · 梦角传讯</title>
+
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script src="https://unpkg.com/localforage@1.10.0/dist/localforage.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@300;400;500;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        bg: 'var(--color-bg)',
+                        surface: 'var(--color-surface)',
+                        text: 'var(--color-text)',
+                        muted: 'var(--color-muted)',
+                        border: 'var(--color-border)',
+                        bubbleSend: 'var(--color-bubble-send)',
+                        bubbleReceive: 'var(--color-bubble-receive)',
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        :root {
+            --color-bg: #f9f9f9;
+            --color-surface: #ffffff;
+            --color-text: #1a1a1a;
+            --color-muted: #8e8e93;
+            --color-border: #eaeaea;
+            --color-bubble-send: #f2f2f2;
+            --color-bubble-receive: #ffffff;
+            font-family: 'Noto Serif SC', 'SimSun', serif;
+            -webkit-tap-highlight-color: transparent;
+        }
+        .dark {
+            --color-bg: #111111;
+            --color-surface: #181818;
+            --color-text: #eaeaea;
+            --color-muted: #666666;
+            --color-border: #2a2a2a;
+            --color-bubble-send: #242424;
+            --color-bubble-receive: #181818;
+        }
+        body {
+            background-color: var(--color-bg);
+            color: var(--color-text);
+            margin: 0;
+            overflow: hidden;
+            overscroll-behavior-y: none;
+        }
+        ::-webkit-scrollbar { width: 3px; height: 3px; background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--color-border); border-radius: 3px; }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.88);
+            backdrop-filter: blur(24px) saturate(180%);
+            -webkit-backdrop-filter: blur(24px) saturate(180%);
+        }
+        .dark .glass-panel { background: rgba(24, 24, 24, 0.88); }
+        .glass-panel-transparent {
+            background: rgba(255,255,255,0.22);
+            backdrop-filter: blur(18px) saturate(160%);
+            -webkit-backdrop-filter: blur(18px) saturate(160%);
+        }
+        .dark .glass-panel-transparent {
+            background: rgba(18,18,18,0.25);
+        }
+        .typing-dot {
+            display: inline-block; width: 4px; height: 4px;
+            border-radius: 50%; background-color: var(--color-muted);
+            animation: typing 1.4s infinite ease-in-out both; margin: 0 2px;
+        }
+        .typing-dot:nth-child(1) { animation-delay: -0.32s; }
+        .typing-dot:nth-child(2) { animation-delay: -0.16s; }
+        @keyframes typing {
+            0%, 80%, 100% { transform: scale(0); opacity: 0.3; }
+            40% { transform: scale(1); opacity: 1; }
+        }
+        .fade-enter-active, .fade-leave-active { transition: opacity 0.3s ease; }
+        .fade-enter-from, .fade-leave-to { opacity: 0; }
+        .slide-up-enter-active, .slide-up-leave-active { transition: transform 0.4s cubic-bezier(0.32, 0.72, 0, 1), opacity 0.4s ease; }
+        .slide-up-enter-from, .slide-up-leave-to { transform: translateY(100%); opacity: 0; }
+        .zoom-enter-active, .zoom-leave-active { transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.3s ease; }
+        .zoom-enter-from, .zoom-leave-to { transform: scale(0.9); opacity: 0; }
+        .splash-enter-active, .splash-leave-active { transition: opacity 1.2s ease-in-out, transform 1.2s ease; }
+        .splash-enter-from, .splash-leave-to { opacity: 0; transform: scale(1.03); }
+        input, textarea, button { outline: none !important; box-shadow: none !important; font-family: inherit; }
+        .msg-bubble { line-height: 1.8; letter-spacing: 0.5px; word-break: break-word; }
+        .msg-bubble blockquote {
+            border-left:2px solid var(--color-muted);
+            padding-left:8px;
+            margin:0 0 6px 0;
+            opacity:0.75;
+            font-size:0.9em;
+        }
+        .qa-tab { transition: all 0.2s; }
+        .qa-tab.active { background: #e5e5e5; font-weight: bold; color: #000; }
+        .dark .qa-tab.active { background: #333; color: #fff; }
+        .qa-input-line { border-bottom: 1px solid var(--color-border); }
+
+        input[type="range"] { -webkit-appearance: none; height: 2px; background: var(--color-border); }
+        input[type="range"]::-webkit-slider-thumb { -webkit-appearance: none; width: 12px; height: 12px; border-radius: 50%; background: var(--color-text); }
+        .toggle-switch {
+            position: relative; width: 44px; height: 24px; border-radius: 12px;
+            background: var(--color-border); transition: background 0.3s; cursor: pointer;
+        }
+        .toggle-switch.on { background: #8e8e93; }
+        .toggle-switch::after {
+            content: ''; position: absolute; top: 2px; left: 2px;
+            width: 20px; height: 20px; border-radius: 50%; background: #fff;
+            transition: transform 0.3s;
+        }
+        .toggle-switch.on::after { transform: translateX(20px); }
+        .archive-card {
+            background-image: radial-gradient(var(--color-border) 1px, transparent 1px);
+            background-size: 10px 10px;
+        }
+        .action-menu {
+            position: absolute;
+            z-index:60;
+            background:var(--color-surface);
+            border:1px solid var(--color-border);
+            border-radius:12px;
+            box-shadow:0 6px 22px rgba(0,0,0,0.18);
+            overflow:hidden;
+            min-width:110px;
+        }
+        .action-menu button {
+            width:100%;
+            text-align:left;
+            padding:10px 14px;
+            background:transparent;
+            border:none;
+            font-size:14px;
+            cursor:pointer;
+        }
+        .action-menu button:hover { background:var(--color-bg); }
+        .call-float-bubble{
+            position:fixed;
+            bottom:80px;
+            right:16px;
+            z-index:95;
+            background:rgba(0,0,0,0.75);
+            color:#fff;
+            border-radius:999px;
+            padding:8px 12px;
+            display:flex;
+            gap:8px;
+            align-items:center;
+        }
+        .quote-bar{
+            background:var(--color-bg);
+            border-left:3px solid var(--color-muted);
+            padding:4px 8px;
+            margin:0 12px 4px 12px;
+            font-size:12px;
+            opacity:0.8;
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+        }
+        /* 问卷弹窗样式 */
+        .qa-modal-wrap{
+            position:absolute;inset:0;z-index:90;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0.35);padding:12px;
+        }
+        .qa-modal-inner{
+            width:100%;max-width:520px;max-height:85vh;display:flex;flex-direction:column;background:var(--color-bg);border-radius:16px;overflow:hidden;
+        }
+    </style>
+    <style id="custom-bubble-css"></style>
+    <style id="custom-font-css"></style>
+</head>
+<body>
+<div id="app" class="h-[100dvh] w-full flex justify-center items-center bg-bg selection:bg-text selection:text-bg relative overflow-hidden">
+    <!-- 全局主页背景 -->
+    <div v-if="settings.homeBg" class="absolute inset-0 pointer-events-none z-0" :style="{backgroundImage:`url(${settings.homeBg})`,backgroundSize:'cover',backgroundPosition:'center',opacity:settings.homeBgOpacity}"></div>
+
+    <!-- 启动屏 -->
+    <transition name="splash">
+        <div v-if="showSplash" class="fixed inset-0 z-[100] bg-surface flex flex-col items-center justify-center">
+            <i data-lucide="feather" class="w-8 h-8 text-text/80 mb-6 stroke-[1]"></i>
+            <span class="text-xl tracking-[0.5em] font-light text-text/80 ml-2">静 语</span>
+        </div>
+    </transition>
+    <div v-show="!showSplash" class="w-full md:max-w-md h-full flex flex-col bg-surface relative md:shadow-2xl md:border-x border-border/50 transition-all duration-500 overflow-hidden">
+
+        <!-- ==================== 主页面 (Home) ==================== -->
+        <template v-if="view === 'home'">
+            <!-- 头部 -->
+            <header class="h-16 flex items-center justify-between px-6 z-10 shrink-0 relative glass-panel border-b border-border/50">
+                <h1 class="text-[16px] tracking-widest font-medium">{{ currentTabName }}</h1>
+                <button v-if="homeTab === 'chats'" @click="openAddChar" class="text-muted hover:text-text transition-colors">
+                    <i data-lucide="plus" class="w-5 h-5 stroke-[1.5]"></i>
+                </button>
+                <button v-else-if="homeTab === 'letters'" @click="openLetter" class="text-muted hover:text-text transition-colors">
+                    <i data-lucide="pen-line" class="w-5 h-5 stroke-[1.5]"></i>
+                </button>
+                <button v-else-if="homeTab === 'moments'" @click="openMoment" class="text-muted hover:text-text transition-colors">
+                    <i data-lucide="aperture" class="w-5 h-5 stroke-[1.5]"></i>
+                </button>
+                <div v-else></div>
+            </header>
+            <!-- 内容区 -->
+            <main class="flex-1 overflow-y-auto px-5 py-6 pb-24 relative">
+
+                <!-- 1. 消息列表 -->
+                <div v-if="homeTab === 'chats'" class="space-y-4">
+                    <div v-if="chars.length === 0" class="flex flex-col items-center justify-center py-32 text-muted/40 tracking-widest text-xs space-y-4">
+                        <i data-lucide="wind" class="w-6 h-6 stroke-[1]"></i><span>留 白</span>
+                    </div>
+                    <div v-for="c in sortedChars" :key="c.id" @click="openChat(c.id)"
+                         class="flex items-center gap-4 p-3 rounded-2xl cursor-pointer hover:bg-bg/50 transition-colors group relative">
+                        <div class="w-12 h-12 shrink-0 overflow-hidden bg-bg flex items-center justify-center shadow-sm" :style="{ borderRadius: settings.avatarRadius + '%' }">
+                            <img v-if="c.avatar" :src="c.avatar" class="w-full h-full object-cover">
+                            <span v-else class="text-sm text-muted">{{ displayName(c).charAt(0) }}</span>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <div class="flex justify-between items-center mb-1">
+                                <span class="text-[15px] tracking-wider font-medium truncate flex items-center gap-1">
+                                    {{ displayName(c) }}
+                                    <i v-if="c.pinned" data-lucide="pin" class="w-3 h-3 text-muted"></i>
+                                </span>
+                                <span class="text-[10px] text-muted/60">{{ lastTime(c) }}</span>
+                            </div>
+                            <div class="text-xs text-muted/70 truncate">{{ lastPreview(c) }}</div>
+                        </div>
+                        <div class="flex gap-1">
+                            <button @click.stop="togglePin(c)" class="p-2 text-muted/30 hover:text-text transition-opacity">
+                                <i data-lucide="pin" class="w-4 h-4" :class="c.pinned ? 'fill-current text-text' : ''"></i>
+                            </button>
+                            <button @click.stop="deleteCharById(c.id)" class="p-2 text-muted/30 hover:text-red-500 transition-opacity">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                <!-- 2. 信箱 -->
+                <div v-if="homeTab === 'letters'" class="space-y-6">
+                    <div v-if="letters.length === 0" class="flex flex-col items-center justify-center py-32 text-muted/40 tracking-widest text-xs space-y-4">
+                        <i data-lucide="mail" class="w-6 h-6 stroke-[1]"></i><span>空 无 一 物</span>
+                    </div>
+                    <div v-for="l in sortedLetters" :key="l.id" class="bg-surface border border-border/60 rounded-2xl overflow-hidden shadow-sm relative group">
+                        <button @click="deleteLetter(l.id)" class="absolute top-3 right-3 p-1 text-muted/30 hover:text-red-500 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity z-10">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                        <div v-if="l.image" class="w-full h-48 bg-bg"><img :src="l.image" class="w-full h-full object-cover grayscale-[80%]"></div>
+                        <div class="p-5">
+                            <div class="flex justify-between items-center mb-3">
+                                <span class="text-xs text-muted">致 {{ charName(l.charId) }}</span>
+                                <span class="text-[10px] text-muted/60">{{ formatDate(l.time) }}</span>
+                            </div>
+                            <p class="text-[17px] leading-relaxed whitespace-pre-wrap font-medium">{{ l.content }}</p>
+
+                            <div v-if="l.replied" class="mt-4 pt-4 border-t border-border/50 space-y-2">
+                                <span class="text-[10px] text-muted tracking-widest">{{ charName(l.charId) }} 的回信：</span>
+                                <div v-for="(t, i) in l.replyTexts" :key="i" class="text-[14px] text-text/80">{{ t }}</div>
+                            </div>
+                            <div v-else class="mt-4 pt-4 border-t border-border/50 flex items-center gap-2 text-[10px] text-muted">
+                                <span class="typing-dot"></span><span class="typing-dot"></span> 等待回信...
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- 3. 朋友圈 -->
+                <div v-if="homeTab === 'moments'" class="space-y-6">
+                    <div v-if="moments.length === 0" class="flex flex-col items-center justify-center py-32 text-muted/40 tracking-widest text-xs space-y-4">
+                        <i data-lucide="wind" class="w-6 h-6 stroke-[1]"></i><span>暂 无 动 态</span>
+                    </div>
+                    <div v-for="m in sortedMoments" :key="m.id" class="border-b border-border/50 pb-6 relative group">
+                        <button @click="deleteMoment(m.id)" class="absolute top-0 right-0 p-1 text-muted/30 hover:text-red-500 opacity-100 md:opacity-0 md:group-hover:opacity-100 transition-opacity">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                        <div class="flex gap-3">
+                            <div class="w-10 h-10 shrink-0 rounded-full overflow-hidden bg-bg">
+                                <img v-if="me.avatar" :src="me.avatar" class="w-full h-full object-cover">
+                                <div v-else class="w-full h-full flex items-center justify-center text-xs text-muted">{{ me.name.charAt(0) }}</div>
+                            </div>
+                            <div class="flex-1 min-w-0">
+                                <div class="flex items-center gap-1 mb-1 pr-6">
+                                    <span class="font-bold text-[14px]">{{ me.name }}</span>
+                                    <span class="text-[13px] text-muted">@{{ me.name }} · {{ formatDate(m.time) }}</span>
+                                </div>
+                                <p class="text-[15px] leading-snug mb-2">{{ m.content }}</p>
+                                <img v-if="m.image" :src="m.image" class="w-full rounded-xl border border-border/50 mb-3 object-cover max-h-72">
+
+                                <div class="flex gap-6 text-muted text-[12px] mb-3">
+                                    <span><i data-lucide="message-circle" class="w-4 h-4 inline mr-1"></i>回复</span>
+                                    <span><i data-lucide="heart" class="w-4 h-4 inline mr-1"></i>喜欢</span>
+                                </div>
+
+                                <div class="space-y-3 pl-2 border-l-2 border-border/50">
+                                    <div v-for="(c, i) in m.comments" :key="i" class="flex gap-2">
+                                        <div class="w-6 h-6 rounded-full bg-bg shrink-0 mt-0.5"><div class="w-full h-full flex items-center justify-center text-[9px] text-muted">{{ charName(c.charId).charAt(0) }}</div></div>
+                                        <div>
+                                            <div class="text-[12px] font-bold">{{ charName(c.charId) }}</div>
+                                            <div class="text-[13px]">{{ c.text }}</div>
+                                        </div>
+                                    </div>
+                                    <div v-if="m.pending && m.pending.length" class="text-[10px] text-muted flex items-center gap-1">
+                                        <span class="typing-dot"></span> 正在输入...
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- 4. 设置 -->
+                <div v-if="homeTab === 'settings'" class="space-y-8">
+                    <!-- 我的资料 -->
+                    <section>
+                        <h3 class="text-[10px] tracking-[0.3em] text-muted/60 uppercase mb-3">我的资料</h3>
+                        <div class="flex items-center gap-4 bg-bg/50 p-4 rounded-2xl">
+                            <div class="w-14 h-14 rounded-full overflow-hidden bg-surface relative group">
+                                <img v-if="me.avatar" :src="me.avatar" class="w-full h-full object-cover">
+                                <div v-else class="w-full h-full flex items-center justify-center text-lg text-muted">{{ me.name.charAt(0) }}</div>
+                                <label class="absolute inset-0 bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 cursor-pointer transition-opacity">
+                                    <i data-lucide="camera" class="w-4 h-4 text-white"></i>
+                                    <input type="file" accept="image/*" class="hidden" @change="e => uploadAvatar(e, 'me')">
+                                </label>
+                            </div>
+                            <div class="flex-1">
+                                <input v-model="me.name" class="w-full bg-transparent text-[15px] font-medium outline-none" placeholder="我的名字">
+                                <div class="text-[10px] text-muted mt-1">点击左侧头像上传</div>
+                            </div>
+                        </div>
+                    </section>
+                    <!-- 全局外观背景 -->
+                    <section>
+                        <h3 class="text-[10px] tracking-[0.3em] text-muted/60 uppercase mb-3">全局外观背景</h3>
+                        <div class="bg-bg/50 rounded-2xl p-4 space-y-4 text-xs">
+                            <div class="space-y-2">
+                                <div class="flex justify-between"><span>主页背景</span></div>
+                                <div class="flex gap-2">
+                                    <label class="flex-1 py-2 bg-surface rounded-lg text-center cursor-pointer border border-border text-muted hover:text-text transition-colors">上传图片<input type="file" accept="image/*" class="hidden" @change="uploadHomeBg"></label>
+                                    <button v-if="settings.homeBg" @click="settings.homeBg=''" class="px-3 py-2 border border-red-200 text-red-500 rounded-lg bg-red-50 dark:bg-red-900/10 dark:border-red-900/30">清除</button>
+                                </div>
+                                <div v-if="settings.homeBg">
+                                    <div class="flex justify-between"><span>透明度</span><span>{{Math.round(settings.homeBgOpacity*100)}}%</span></div>
+                                    <input type="range" v-model.number="settings.homeBgOpacity" min="0" max="1" step="0.05">
+                                </div>
+                            </div>
+                            <div class="space-y-2 pt-2 border-t border-border/50">
+                                <div class="flex justify-between"><span>聊天页全局背景</span></div>
+                                <div class="flex gap-2">
+                                    <label class="flex-1 py-2 bg-surface rounded-lg text-center cursor-pointer border border-border text-muted hover:text-text transition-colors">上传图片<input type="file" accept="image/*" class="hidden" @change="uploadChatGlobalBg"></label>
+                                    <button v-if="settings.chatGlobalBg" @click="settings.chatGlobalBg=''" class="px-3 py-2 border border-red-200 text-red-500 rounded-lg bg-red-50 dark:bg-red-900/10 dark:border-red-900/30">清除</button>
+                                </div>
+                                <div v-if="settings.chatGlobalBg">
+                                    <div class="flex justify-between"><span>透明度</span><span>{{Math.round(settings.chatGlobalBgOpacity*100)}}%</span></div>
+                                    <input type="range" v-model.number="settings.chatGlobalBgOpacity" min="0" max="1" step="0.05">
+                                </div>
+                            </div>
+                            <div class="flex justify-between items-center pt-2 border-t border-border/50">
+                                <span>聊天背景透出上下框（半透明头部/底部栏）</span>
+                                <div class="toggle-switch" :class="settings.chatTransparentBar ? 'on' : ''" @click="settings.chatTransparentBar=!settings.chatTransparentBar"></div>
+                            </div>
+                        </div>
+                    </section>
+                    <!-- 全局偏好 -->
+                    <section>
+                        <h3 class="text-[10px] tracking-[0.3em] text-muted/60 uppercase mb-3">互动与反馈</h3>
+                        <div class="bg-bg/50 rounded-2xl p-4 space-y-4 text-xs">
+                            <div class="flex justify-between items-center">
+                                <span>深色模式</span>
+                                <div class="toggle-switch" :class="settings.isDark ? 'on' : ''" @click="settings.isDark = !settings.isDark; applyTheme()"></div>
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span>聊天消息显示头像</span>
+                                <div class="toggle-switch" :class="settings.showAvatar ? 'on' : ''" @click="settings.showAvatar = !settings.showAvatar"></div>
+                            </div>
+                            <!-- 自定义字体上传 15MB -->
+                            <div class="space-y-2 pt-2 border-t border-border/50">
+                                <div class="flex justify-between"><span>全局自定义字体 (≤15MB)</span></div>
+                                <div class="flex gap-2">
+                                    <label class="flex-1 py-2 bg-surface rounded-lg text-center cursor-pointer border border-border text-muted hover:text-text transition-colors">
+                                        上传字体
+                                        <input type="file" accept=".ttf,.otf,.woff,.woff2" class="hidden" @change="uploadFont">
+                                    </label>
+                                    <button v-if="settings.customFontData" @click="clearFont" class="px-3 py-2 border border-red-200 text-red-500 rounded-lg bg-red-50 dark:bg-red-900/10 dark:border-red-900/30">恢复默认</button>
+                                </div>
+                            </div>
+
+                            <div class="space-y-2 pt-2 border-t border-border/50">
+                                <div class="flex justify-between"><span>信箱回复延迟 (秒)</span><span class="text-muted">{{settings.letterDelayMin}} ~ {{settings.letterDelayMax}}</span></div>
+                                <div class="flex gap-2 items-center">
+                                    <input type="number" v-model.number="settings.letterDelayMin" class="w-16 bg-surface text-center py-1 rounded border border-border"> -
+                                    <input type="number" v-model.number="settings.letterDelayMax" class="w-16 bg-surface text-center py-1 rounded border border-border">
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between"><span>信箱回复字卡数</span><span class="text-muted">{{settings.letterCountMin}} ~ {{settings.letterCountMax}}</span></div>
+                                <div class="flex gap-2 items-center">
+                                    <input type="number" v-model.number="settings.letterCountMin" class="w-16 bg-surface text-center py-1 rounded border border-border"> -
+                                    <input type="number" v-model.number="settings.letterCountMax" class="w-16 bg-surface text-center py-1 rounded border border-border">
+                                </div>
+                            </div>
+                            <div class="space-y-2 pt-2 border-t border-border/50">
+                                <div class="flex justify-between"><span>朋友圈回复延迟 (秒)</span><span class="text-muted">{{settings.momentDelayMin}} ~ {{settings.momentDelayMax}}</span></div>
+                                <div class="flex gap-2 items-center">
+                                    <input type="number" v-model.number="settings.momentDelayMin" class="w-16 bg-surface text-center py-1 rounded border border-border"> -
+                                    <input type="number" v-model.number="settings.momentDelayMax" class="w-16 bg-surface text-center py-1 rounded border border-border">
+                                </div>
+                            </div>
+                            <div class="space-y-2">
+                                <div class="flex justify-between"><span>朋友圈回复字卡数</span><span class="text-muted">{{settings.momentCountMin}} ~ {{settings.momentCountMax}}</span></div>
+                                <div class="flex gap-2 items-center">
+                                    <input type="number" v-model.number="settings.momentCountMin" class="w-16 bg-surface text-center py-1 rounded border border-border"> -
+                                    <input type="number" v-model.number="settings.momentCountMax" class="w-16 bg-surface text-center py-1 rounded border border-border">
+                                </div>
+                            </div>
+                        </div>
+                    </section>
+                    <!-- 数据备份 -->
+                    <section>
+                        <h3 class="text-[10px] tracking-[0.3em] text-muted/60 uppercase mb-3">全局数据备份</h3>
+                        <div class="bg-bg/50 rounded-2xl p-4 flex gap-3 text-xs">
+                            <button @click="exportAllData" class="flex-1 py-2 border border-border rounded-lg">导出全部数据(JSON)</button>
+                            <label class="flex-1 py-2 border border-border rounded-lg text-center cursor-pointer">导入全部数据
+                                <input type="file" accept=".json" class="hidden" @change="importAllData">
+                            </label>
+                        </div>
+                    </section>
+                    <!-- 字卡库 -->
+                    <section>
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="text-[10px] tracking-[0.3em] text-muted/60 uppercase">字卡库管理</h3>
+                            <div class="flex gap-2 text-[10px]">
+                                <button @click="dedupeAll" class="border border-border px-2 py-1 rounded">去重</button>
+                                <button @click="exportCards('json')" class="border border-border px-2 py-1 rounded">导出</button>
+                                <label class="border border-border px-2 py-1 rounded cursor-pointer">导入<input type="file" accept=".json,.txt" class="hidden" @change="importCards"></label>
+                            </div>
+                        </div>
+                        <div class="border border-border/60 rounded-2xl overflow-hidden">
+                            <div class="flex overflow-x-auto border-b border-border/60 bg-bg/30">
+                                <button v-for="g in cardGroups" :key="g.id" @click="currentGroupId = g.id"
+                                        class="px-4 py-2.5 text-xs whitespace-nowrap transition-colors"
+                                        :class="currentGroupId === g.id ? 'font-bold text-text border-b-2 border-text bg-surface' : 'text-muted'">
+                                    {{ g.name }} ({{ g.cards.length }})
+                                </button>
+                                <button @click="addGroup" class="px-4 py-2.5 text-xs text-blue-500">+ 新建</button>
+                            </div>
+                            <div class="p-3 max-h-56 overflow-y-auto space-y-1.5">
+                                <div v-for="(c, i) in currentGroup.cards" :key="c.id" class="flex gap-2 items-center">
+                                    <span class="text-[10px] text-muted w-4">{{ i+1 }}</span>
+                                    <input v-model="c.text" class="flex-1 bg-bg/50 px-2 py-1.5 rounded text-xs outline-none focus:bg-bg">
+                                    <button @click="removeCard(i)" class="text-muted hover:text-red-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
+                                </div>
+                            </div>
+                            <div class="p-2 bg-bg/30 flex gap-2">
+                                <input v-model="newCardText" @keydown.enter="addCard" placeholder="输入新字卡..." class="flex-1 bg-surface px-3 py-1.5 rounded-lg text-xs outline-none border border-border/50">
+                                <button @click="addCard" class="bg-text text-surface px-3 rounded-lg text-xs">添加</button>
+                            </div>
+                        </div>
+                    </section>
+                </div>
+            </main>
+            <!-- 底部导航（纯图标） -->
+            <nav class="absolute bottom-0 w-full h-16 glass-panel border-t border-border/50 flex justify-around items-center z-20 pb-safe">
+                <button @click="homeTab = 'chats'" class="flex justify-center items-center w-16 h-full transition-colors" :class="homeTab === 'chats' ? 'text-text' : 'text-muted/40'">
+                    <i data-lucide="message-circle" class="w-6 h-6 stroke-[1.5]"></i>
+                </button>
+                <button @click="homeTab = 'letters'" class="flex justify-center items-center w-16 h-full transition-colors" :class="homeTab === 'letters' ? 'text-text' : 'text-muted/40'">
+                    <i data-lucide="mail" class="w-6 h-6 stroke-[1.5]"></i>
+                </button>
+                <button @click="homeTab = 'moments'" class="flex justify-center items-center w-16 h-full transition-colors" :class="homeTab === 'moments' ? 'text-text' : 'text-muted/40'">
+                    <i data-lucide="aperture" class="w-6 h-6 stroke-[1.5]"></i>
+                </button>
+                <button @click="homeTab = 'settings'" class="flex justify-center items-center w-16 h-full transition-colors" :class="homeTab === 'settings' ? 'text-text' : 'text-muted/40'">
+                    <i data-lucide="sliders-horizontal" class="w-6 h-6 stroke-[1.5]"></i>
+                </button>
+            </nav>
+        </template>
+        <!-- ==================== 单人聊天页 (Chat) ==================== -->
+        <template v-if="view === 'chat' && activeChar">
+            <!-- 聊天背景层：角色背景优先，其次全局聊天背景 -->
+            <div class="absolute inset-0 z-0 pointer-events-none transition-opacity duration-300"
+                 :style="activeChar.bg ? { backgroundImage: `url(${activeChar.bg})`, backgroundSize: 'cover', backgroundPosition: 'center', opacity: activeChar.bgOpacity }
+                 : (settings.chatGlobalBg ? {backgroundImage:`url(${settings.chatGlobalBg})`,backgroundSize:'cover',backgroundPosition:'center',opacity:settings.chatGlobalBgOpacity}:{})"></div>
+            <!-- 头部 -->
+            <header class="h-16 flex items-center justify-between px-4 z-10 shrink-0 relative border-b border-border/50" :class="settings.chatTransparentBar ? 'glass-panel-transparent' : 'glass-panel'">
+                <div class="flex items-center gap-3">
+                    <button @click="view = 'home'" class="text-muted hover:text-text"><i data-lucide="chevron-left" class="w-5 h-5"></i></button>
+                    <div class="flex items-center gap-2 cursor-pointer" @click="showProfile = true">
+                        <div class="w-8 h-8 overflow-hidden bg-bg flex items-center justify-center shadow-sm" :style="{ borderRadius: settings.avatarRadius + '%' }">
+                            <img v-if="activeChar.avatar" :src="activeChar.avatar" class="w-full h-full object-cover">
+                            <span v-else class="text-xs text-muted">{{ displayName(activeChar).charAt(0) }}</span>
+                        </div>
+                        <div class="flex flex-col">
+                            <span class="text-sm tracking-widest font-medium">{{ displayName(activeChar) }}</span>
+                            <span class="text-[9px] text-muted tracking-widest h-3 transition-opacity" :class="typingState[activeChar.id] ? 'opacity-100' : 'opacity-0'">正在输入...</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex gap-4 text-muted">
+                    <button @click="showProfile = true" class="hover:text-text"><i data-lucide="contact" class="w-5 h-5 stroke-[1.5]"></i></button>
+                    <button @click="startCall(activeChar)" class="hover:text-text"><i data-lucide="phone" class="w-5 h-5 stroke-[1.5]"></i></button>
+                    <button @click="showCharSettings = true" class="hover:text-text"><i data-lucide="settings-2" class="w-5 h-5 stroke-[1.5]"></i></button>
+                </div>
+            </header>
+            <!-- 消息区 -->
+            <main id="chat-container" class="flex-1 overflow-y-auto px-4 py-6 flex flex-col gap-5 scroll-smooth z-10 relative" @click="closeMsgActionMenu">
+                <div v-if="!activeChar.messages || activeChar.messages.length === 0" class="flex-1 flex flex-col items-center justify-center text-muted/40 tracking-widest text-xs space-y-4">
+                    <i data-lucide="wind" class="w-6 h-6 stroke-[1]"></i><span>留 白</span>
+                </div>
+                <div v-for="(msg, i) in activeChar.messages" :key="msg.id">
+                    <!-- 日期分隔 -->
+                    <div v-if="shouldShowDate(activeChar.messages, i)" class="flex justify-center my-4">
+                        <span class="text-[9px] text-muted/60 uppercase tracking-widest">{{ formatDateSeparator(msg.timestamp) }}</span>
+                    </div>
+                    <!-- 特殊消息：出题卡片 -->
+                    <div v-if="msg.type === 'qa'" class="flex justify-start w-full group relative" @contextmenu.prevent="openMsgActionMenu($event,msg)" @longpress="openMsgActionMenu($event,msg)">
+                        <div class="bg-surface border border-border rounded-2xl p-4 w-full max-w-[85%] shadow-sm">
+                            <div class="text-[10px] text-muted mb-2 tracking-widest">出题 · {{ msg.qaData.typeLabel || '单选' }}</div>
+                            <div class="text-[15px] font-medium mb-3">{{ msg.qaData.question }}</div>
+                            <div v-if="msg.qaData.images && msg.qaData.images.length" class="flex gap-2 mb-3 overflow-x-auto">
+                                <img v-for="(img, idx) in msg.qaData.images" :key="idx" :src="img" class="h-20 rounded-lg object-cover">
+                            </div>
+                            <div class="space-y-2">
+                                <div v-for="(ans, idx) in msg.qaData.answers" :key="idx" class="text-[13px] text-text/80 flex gap-2">
+                                    <span class="text-muted">{{ String.fromCharCode(65+idx) }}.</span> {{ ans.text }}
+                                </div>
+                            </div>
+                            <div class="mt-4 pt-3 border-t border-border/50">
+                                <div v-if="msg.qaData.pending" class="flex items-center gap-2 text-[11px] text-muted">
+                                    <span class="typing-dot"></span><span class="typing-dot"></span>
+                                    <span>对方正在选择…</span>
+                                </div>
+                                <div v-else>
+                                    <div class="text-[11px] text-muted mb-1">对方的选择：</div>
+                                    <div class="text-[14px]">{{ msg.qaData.resultText || '' }}</div>
+                                    <img v-if="msg.qaData.resultImage" :src="msg.qaData.resultImage" class="mt-2 max-w-[180px] rounded-lg">
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <!-- 普通消息 -->
+                    <div v-else-if="msg.sender !== 'system'" class="flex group relative" :class="msg.sender === 'me' ? 'justify-end' : 'justify-start'" @contextmenu.prevent="openMsgActionMenu($event,msg)" @longpress="openMsgActionMenu($event,msg)">
+                        <div class="flex max-w-[85%] gap-2.5" :class="msg.sender === 'me' ? 'flex-row-reverse' : 'flex-row'">
+                            <!-- 头像 -->
+                            <div v-if="settings.showAvatar" class="shrink-0 w-8 h-8 mt-1" :class="{'opacity-0': !shouldShowAvatar(activeChar.messages, i)}">
+                                <div class="w-full h-full overflow-hidden bg-bg flex items-center justify-center" :style="{ borderRadius: settings.avatarRadius + '%' }">
+                                    <img v-if="msg.sender === 'me' ? me.avatar : activeChar.avatar" :src="msg.sender === 'me' ? me.avatar : activeChar.avatar" class="w-full h-full object-cover">
+                                    <span v-else class="text-[10px] text-muted">{{ (msg.sender === 'me' ? me.name : displayName(activeChar)).charAt(0) }}</span>
+                                </div>
+                            </div>
+                            <div class="flex flex-col relative" :class="msg.sender === 'me' ? 'items-end' : 'items-start'">
+                                <span v-if="settings.showNickname && shouldShowAvatar(activeChar.messages, i)" class="text-[9px] text-muted mb-1 px-1">
+                                    {{ msg.sender === 'me' ? me.name : displayName(activeChar) }}
+                                </span>
+                                <!-- 气泡 -->
+                                <div class="msg-bubble bubble-custom-class px-4 py-2.5 text-[14px] md:text-[15px] transition-all shadow-sm"
+                                     :class="[msg.sender==='me'?'bubble-mine bg-bubbleSend text-text rounded-2xl rounded-br-sm':'bubble-theirs bg-bubbleReceive border border-border text-text rounded-2xl rounded-bl-sm']">
+                                    <template v-if="msg.type === 'text'">
+                                        <div v-if="msg.quoteContent"><blockquote>{{msg.quoteContent}}</blockquote></div>
+                                        {{ msg.content }}
+                                    </template>
+                                    <img v-else-if="msg.type === 'image'" :src="msg.content" class="max-w-[200px] rounded-lg cursor-pointer" @click="previewImg = msg.content">
+                                    <video v-else-if="msg.type === 'video'" :src="msg.content" controls class="max-w-[200px] rounded-lg"></video>
+                                </div>
+                                <div class="text-[9px] text-muted/40 mt-1 px-1">
+                                    {{ formatTime(msg.timestamp) }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <!-- 长按操作菜单 -->
+                <div v-if="msgActionMenu.show" class="action-menu" :style="{left:msgActionMenu.x+'px',top:msgActionMenu.y+'px'}">
+                    <button @click="quoteSelectedMsg">引用</button>
+                    <button @click="deleteSelectedMsg" style="color:#ef4444">删除</button>
+                </div>
+                <!-- 输入中动画 -->
+                <div v-if="typingState[activeChar.id]" class="flex justify-start">
+                    <div class="flex gap-2.5">
+                        <div v-if="settings.showAvatar" class="w-8 h-8 bg-bg opacity-50" :style="{ borderRadius: settings.avatarRadius + '%' }"></div>
+                        <div class="px-4 py-3 bg-bubbleReceive border border-border rounded-2xl rounded-bl-sm flex items-center h-[40px]">
+                            <span class="typing-dot"></span><span class="typing-dot"></span><span class="typing-dot"></span>
+                        </div>
+                    </div>
+                </div>
+            </main>
+            <!-- 输入区 -->
+            <footer class="shrink-0 z-20 border-t border-border/50 pb-5 md:pb-4" :class="settings.chatTransparentBar ? 'glass-panel-transparent' : 'glass-panel'">
+                <!-- 引用提示条 -->
+                <div v-if="replyQuote" class="quote-bar">
+                    <span>引用：{{replyQuote}}</span>
+                    <button @click="replyQuote=''"><i data-lucide="x" class="w-3 h-3"></i></button>
+                </div>
+                <!-- 工具条 -->
+                <div class="flex gap-5 px-4 pt-2 pb-1 text-muted/70">
+                    <label class="cursor-pointer hover:text-text"><i data-lucide="image" class="w-5 h-5 stroke-[1.5]"></i><input type="file" accept="image/*" class="hidden" @change="e => uploadMedia(e, 'image')"></label>
+                    <label class="cursor-pointer hover:text-text"><i data-lucide="video" class="w-5 h-5 stroke-[1.5]"></i><input type="file" accept="video/*" class="hidden" @change="e => uploadMedia(e, 'video')"></label>
+                    <button @click="showEmoji = !showEmoji" class="hover:text-text"><i data-lucide="smile" class="w-5 h-5 stroke-[1.5]"></i></button>
+                    <button @click="openQaForm" class="hover:text-text" title="出题"><i data-lucide="file-question" class="w-5 h-5 stroke-[1.5]"></i></button>
+                </div>
+                <!-- 表情面板 -->
+                <div v-if="showEmoji" class="absolute bottom-full left-0 w-full bg-surface border-t border-border p-2 h-44 overflow-y-auto grid grid-cols-8 gap-2 shadow-lg">
+                    <button v-for="e in emojiList" :key="e" @click="insertEmoji(e)" class="text-xl hover:bg-bg rounded p-1">{{ e }}</button>
+                </div>
+                <div class="flex items-end gap-2 px-3 mt-1">
+                    <textarea v-model="inputText" @keydown.enter.prevent="sendMsg('text')" rows="1"
+                              class="flex-1 bg-bg/80 rounded-xl px-4 py-2.5 text-sm resize-none max-h-32 outline-none border border-transparent focus:border-border"
+                              placeholder="书写..."></textarea>
+                    <button @click="sendMsg('text')" class="p-2.5 rounded-xl bg-bg/80 hover:bg-border/50 text-text shrink-0 transition-colors">
+                        <i data-lucide="send" class="w-5 h-5 stroke-[1.5]"></i>
+                    </button>
+                </div>
+            </footer>
+        </template>
+        <!-- ==================== 弹窗：梦角档案 (Profile) ==================== -->
+        <transition name="zoom">
+            <div v-if="showProfile && activeChar" class="absolute inset-0 z-[85] bg-black/40 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="archive-card bg-surface w-full max-w-sm rounded-2xl p-6 shadow-2xl border border-border relative overflow-hidden">
+                    <!-- 装饰条 -->
+                    <div class="absolute top-0 left-0 w-full h-1.5 bg-gradient-to-r from-blue-200 to-purple-200 dark:from-blue-900 dark:to-purple-900"></div>
+
+                    <h2 class="text-center font-serif text-[15px] tracking-[0.4em] mt-2 mb-6">梦角档案</h2>
+
+                    <div class="flex flex-col gap-5">
+                        <!-- 头像和名字 -->
+                        <div class="flex items-center gap-4 border-b border-border/60 border-dashed pb-5">
+                            <div class="w-16 h-16 rounded-full bg-bg overflow-hidden shadow-sm border border-border">
+                                <img v-if="activeChar.avatar" :src="activeChar.avatar" class="w-full h-full object-cover">
+                                <div v-else class="w-full h-full flex items-center justify-center text-xl text-muted">{{ displayName(activeChar).charAt(0) }}</div>
+                            </div>
+                            <div>
+                                <div class="text-lg font-bold font-serif">{{ displayName(activeChar) }}</div>
+                                <div class="text-[11px] text-muted mt-0.5">真名：{{ activeChar.name }}</div>
+                            </div>
+                        </div>
+
+                        <!-- 详细信息 -->
+                        <div class="grid grid-cols-2 gap-y-4 gap-x-2 text-sm font-serif">
+                            <div class="flex flex-col">
+                                <span class="text-muted text-[10px] mb-1">性 别</span>
+                                <span class="font-medium">{{ activeChar.gender || '未设置' }}</span>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-muted text-[10px] mb-1">年 龄</span>
+                                <span class="font-medium">{{ activeChar.age || '未设置' }}</span>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-muted text-[10px] mb-1">生 日</span>
+                                <span class="font-medium">{{ activeChar.birthday || '未设置' }}</span>
+                            </div>
+                            <div class="flex flex-col">
+                                <span class="text-muted text-[10px] mb-1">在一起的日子</span>
+                                <span class="font-medium">{{ activeChar.togetherDate || '未设置' }}</span>
+                            </div>
+                        </div>
+
+                        <!-- 在一起天数 -->
+                        <div v-if="activeChar.togetherDate" class="text-center text-[11px] text-muted mt-2 p-2.5 bg-bg/60 rounded-xl border border-border/50">
+                            我们已相伴 <span class="text-xl font-bold text-text mx-1 font-serif">{{ calculateDaysTogether(activeChar.togetherDate) }}</span> 天
+                        </div>
+                    </div>
+
+                    <div class="mt-8 flex gap-3">
+                        <button @click="showProfile = false; showCharSettings = true" class="flex-1 py-2.5 rounded-xl border border-border text-xs hover:bg-bg transition-colors">修改档案</button>
+                        <button @click="showProfile = false" class="flex-1 py-2.5 rounded-xl bg-text text-surface text-xs hover:opacity-80 transition-opacity">关闭</button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+        <!-- ==================== 弹窗：出题 (Qa Form) 居中弹窗非全屏 ==================== -->
+        <transition name="fade">
+            <div v-if="showQaForm" class="qa-modal-wrap" @click.self="showQaForm=false">
+                <div class="qa-modal-inner" @click.stop>
+                    <header class="h-14 flex items-center justify-between px-4 shrink-0 bg-surface border-b border-border">
+                        <div>
+                            <h1 class="text-[18px] font-bold tracking-widest">出题</h1>
+                            <div class="text-[11px] text-muted">{{ qaTypes.find(t=>t.val===qaForm.type)?.label }} · {{ qaForm.delayMin }}~{{ qaForm.delayMax }} 秒作答</div>
+                        </div>
+                        <button @click="showQaForm=false" class="text-muted hover:text-text"><i data-lucide="x" class="w-5 h-5"></i></button>
+                    </header>
+                    <main class="flex-1 overflow-y-auto p-4 space-y-6">
+                        <!-- 01 题型 -->
+                        <div>
+                            <div class="flex justify-between items-end mb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] text-muted font-mono">01</span>
+                                    <span class="text-[16px] font-bold">题型</span>
+                                </div>
+                            </div>
+                            <div class="flex overflow-x-auto border border-border rounded-lg">
+                                <button v-for="t in qaTypes" :key="t.val" @click="qaForm.type = t.val"
+                                        class="shrink-0 px-3 py-2.5 text-[13px] qa-tab"
+                                        :class="qaForm.type === t.val ? 'active' : 'bg-surface text-muted'">
+                                    {{ t.label }}
+                                </button>
+                            </div>
+                        </div>
+                        <!-- 02 题目 -->
+                        <div>
+                            <div class="flex justify-between items-end mb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] text-muted font-mono">02</span>
+                                    <span class="text-[16px] font-bold">题目</span>
+                                </div>
+                                <span class="text-[12px] text-muted">最多 60 字</span>
+                            </div>
+                            <textarea v-model="qaForm.question" maxlength="60" rows="2" placeholder="例如：今晚吃什么？"
+                                      class="w-full bg-transparent text-[16px] qa-input-line py-2 resize-none outline-none placeholder-muted/50"></textarea>
+
+                            <div v-if="['single'].includes(qaForm.type)" class="mt-3 flex items-center gap-2 overflow-x-auto pb-2">
+                                <label class="shrink-0 flex items-center gap-1 text-[13px] text-muted cursor-pointer hover:text-text transition-colors">
+                                    <i data-lucide="plus" class="w-4 h-4"></i> 配图
+                                    <input type="file" accept="image/*" multiple class="hidden" @change="uploadQaImages">
+                                </label>
+                                <span class="text-[11px] text-muted/60">最多 3 张</span>
+                                <div v-if="qaForm.images.length" class="flex gap-2 ml-2">
+                                    <div v-for="(img, i) in qaForm.images" :key="i" class="relative w-10 h-10 rounded overflow-hidden group">
+                                        <img :src="img" class="w-full h-full object-cover">
+                                        <button @click="qaForm.images.splice(i, 1)" class="absolute inset-0 bg-black/50 text-white flex items-center justify-center opacity-0 group-hover:opacity-100"><i data-lucide="x" class="w-3 h-3"></i></button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <!-- 多选数量设置 -->
+                        <div v-if="qaForm.type==='multiple'" class="bg-bg/50 p-3 rounded-xl text-xs space-y-2">
+                            <div class="flex justify-between items-center">
+                                <span>最少选择</span>
+                                <input type="number" v-model.number="qaForm.multMin" min="1" class="w-14 bg-surface text-center py-1 rounded border border-border">
+                            </div>
+                            <div class="flex justify-between items-center">
+                                <span>最多选择</span>
+                                <input type="number" v-model.number="qaForm.multMax" min="1" class="w-14 bg-surface text-center py-1 rounded border border-border">
+                            </div>
+                        </div>
+                        <!-- 03 答案 -->
+                        <div v-if="!['text','satisfaction','willing'].includes(qaForm.type)">
+                            <div class="flex justify-between items-end mb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] text-muted font-mono">03</span>
+                                    <span class="text-[16px] font-bold">答案</span>
+                                </div>
+                                <span class="text-[12px] text-muted">一行一个</span>
+                            </div>
+                            <div class="border border-border rounded-xl p-3 bg-surface space-y-2">
+                                <div v-for="(ans, i) in qaForm.answers" :key="i" class="flex items-center gap-2">
+                                    <input v-model="ans.text" :placeholder="'选项 ' + (i+1)"
+                                           @keydown.enter.prevent="addAnswerLine(i)"
+                                           class="flex-1 bg-transparent text-[15px] outline-none placeholder-muted/30">
+                                    <label v-if="qaForm.type==='single'" class="cursor-pointer text-muted hover:text-text shrink-0">
+                                        <i data-lucide="image" class="w-4 h-4" :class="ans.image ? 'text-blue-500' : ''"></i>
+                                        <input type="file" accept="image/*" class="hidden" @change="e => uploadAnswerImage(e, i)">
+                                    </label>
+                                    <button v-if="qaForm.answers.length > 1" @click="qaForm.answers.splice(i, 1)" class="text-muted/30 hover:text-red-500 shrink-0"><i data-lucide="x" class="w-4 h-4"></i></button>
+                                </div>
+                                <button @click="addAnswerLine(qaForm.answers.length - 1)" class="text-[13px] text-muted hover:text-text flex items-center gap-1 pt-1"><i data-lucide="plus" class="w-3.5 h-3.5"></i> 加一行答案</button>
+
+                                <div class="border-t border-dashed border-border/60 my-2 pt-2">
+                                    <textarea v-model="batchText" rows="2" placeholder="批量导入 一行一个，整段粘贴..." class="w-full bg-bg/50 p-2 rounded text-xs outline-none resize-none"></textarea>
+                                    <button @click="importBatchAnswers" class="text-[10px] bg-border/50 px-2 py-1 rounded mt-1">确认导入</button>
+                                </div>
+                            </div>
+                        </div>
+                        <div v-if="qaForm.type==='text'" class="text-xs text-muted">文字题：回复将直接从【字卡库】随机抽取，备选仅作兜底</div>
+                        <div v-if="['satisfaction','willing'].includes(qaForm.type)" class="text-xs text-muted">打分题：自动返回 1‑10 分结果</div>
+                        <!-- 04 回答时间 -->
+                        <div>
+                            <div class="flex justify-between items-end mb-2">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] text-muted font-mono">04</span>
+                                    <span class="text-[16px] font-bold">回答时间</span>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-center gap-4 py-3">
+                                <input type="number" v-model.number="qaForm.delayMin" class="w-16 text-center text-[20px] font-mono border-b border-border pb-1 outline-none bg-transparent">
+                                <span class="text-muted">~</span>
+                                <input type="number" v-model.number="qaForm.delayMax" class="w-16 text-center text-[20px] font-mono border-b border-border pb-1 outline-none bg-transparent">
+                                <span class="text-[13px] text-muted">秒</span>
+                            </div>
+                        </div>
+                        <!-- 重复提问 -->
+                        <div class="flex justify-between items-center bg-bg/50 p-4 rounded-xl">
+                            <div>
+                                <div class="text-[14px] font-bold flex items-center gap-1"><span class="text-[10px] text-muted">*</span> 重复提问</div>
+                                <div class="text-[11px] text-muted mt-1">发完留着题目与答案；关掉 = 发完清空</div>
+                            </div>
+                            <div class="toggle-switch" :class="qaForm.repeat ? 'on' : ''" @click="qaForm.repeat = !qaForm.repeat"></div>
+                        </div>
+                    </main>
+                    <footer class="p-4 bg-surface border-t border-border">
+                        <button @click="sendQa" class="w-full py-3.5 bg-[#e5e5e5] dark:bg-[#333] text-black dark:text-white font-bold text-[15px] rounded-xl hover:opacity-80 transition-opacity">发出这道题</button>
+                    </footer>
+                </div>
+            </div>
+        </transition>
+        <!-- ==================== 弹窗：梦角设置 ==================== -->
+        <transition name="fade">
+            <div v-if="showCharSettings && activeChar" class="absolute inset-0 z-[80] bg-bg/80 backdrop-blur-sm flex items-end sm:items-center justify-center">
+                <div class="bg-surface w-full max-w-md rounded-t-2xl sm:rounded-2xl p-6 shadow-2xl max-h-[85vh] overflow-y-auto border border-border">
+                    <div class="flex justify-between items-center mb-6">
+                        <h2 class="text-sm font-medium tracking-widest">梦角设置</h2>
+                        <button @click="showCharSettings = false" class="text-muted"><i data-lucide="x" class="w-4 h-4"></i></button>
+                    </div>
+
+                    <!-- 档案资料设置 -->
+                    <div class="space-y-3 mb-6 bg-bg/30 p-4 rounded-xl border border-border/50 text-xs">
+                        <h3 class="font-bold mb-2">梦角档案</h3>
+                        <div class="flex items-center gap-4 mb-2">
+                            <div class="w-12 h-12 rounded-full bg-bg overflow-hidden relative border border-border">
+                                <img v-if="activeChar.avatar" :src="activeChar.avatar" class="w-full h-full object-cover">
+                                <label class="absolute inset-0 bg-black/30 flex items-center justify-center text-white cursor-pointer opacity-0 hover:opacity-100 transition-opacity">
+                                    <i data-lucide="camera" class="w-4 h-4"></i><input type="file" class="hidden" accept="image/*" @change="uploadCharAvatar">
+                                </label>
+                            </div>
+                            <div class="flex-1 space-y-1">
+                                <input v-model="activeChar.name" placeholder="姓名" class="w-full bg-surface px-3 py-1.5 rounded-lg outline-none">
+                                <input v-model="activeChar.nickname" placeholder="昵称（优先显示）" class="w-full bg-surface px-3 py-1.5 rounded-lg outline-none">
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input v-model="activeChar.gender" placeholder="性别" class="w-full bg-surface px-3 py-1.5 rounded-lg outline-none">
+                            <input v-model="activeChar.age" placeholder="年龄" class="w-full bg-surface px-3 py-1.5 rounded-lg outline-none">
+                            <input v-model="activeChar.birthday" placeholder="生日 (如 08-25)" class="w-full bg-surface px-3 py-1.5 rounded-lg outline-none">
+                            <input v-model="activeChar.togetherDate" type="date" class="w-full bg-surface px-3 py-1.5 rounded-lg outline-none text-muted">
+                        </div>
+                    </div>
+                    <div class="space-y-3 mb-6 text-xs">
+                        <div class="flex justify-between items-center">
+                            <span>普通回复延迟 (秒)</span>
+                            <div class="flex gap-1 items-center">
+                                <input type="number" v-model.number="activeChar.delayMin" class="w-12 bg-bg text-center py-1 rounded"> -
+                                <input type="number" v-model.number="activeChar.delayMax" class="w-12 bg-bg text-center py-1 rounded">
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>普通回复字卡数</span>
+                            <div class="flex gap-1 items-center">
+                                <input type="number" v-model.number="activeChar.countMin" class="w-12 bg-bg text-center py-1 rounded"> -
+                                <input type="number" v-model.number="activeChar.countMax" class="w-12 bg-bg text-center py-1 rounded">
+                            </div>
+                        </div>
+                        <div class="flex justify-between items-center">
+                            <span>你拨出，对方拒绝接听概率</span>
+                            <div class="flex gap-1 items-center">
+                                <input type="number" v-model.number="activeChar.callRejectProb" min="0" max="100" class="w-14 bg-bg text-center py-1 rounded"> %
+                            </div>
+                        </div>
+                    </div>
+                    <div class="space-y-2 mb-6 text-xs">
+                        <span class="font-medium block">聊天背景（角色专属，优先于全局）</span>
+                        <div class="flex gap-2">
+                            <label class="flex-1 py-2 bg-bg rounded-lg text-center cursor-pointer">上传图片<input type="file" accept="image/*" class="hidden" @change="uploadCharBg"></label>
+                            <button v-if="activeChar.bg" @click="activeChar.bg = ''" class="px-3 py-2 border border-border rounded-lg text-red-500">清除</button>
+                        </div>
+                        <div v-if="activeChar.bg">
+                            <div class="flex justify-between text-[10px] text-muted mb-1"><span>透明度</span><span>{{ Math.round(activeChar.bgOpacity * 100) }}%</span></div>
+                            <input type="range" v-model.number="activeChar.bgOpacity" min="0" max="1" step="0.05" class="w-full">
+                        </div>
+                    </div>
+                    <div class="space-y-2 mb-6 text-xs">
+                        <span class="font-medium block">自定义气泡 CSS</span>
+                        <textarea v-model="activeChar.bubbleCSS" rows="3" class="w-full bg-bg p-2 rounded-lg font-mono outline-none" placeholder="示例：.bubble-mine { background: #dfe8ff; border-radius: 18px; }"></textarea>
+                        <button @click="applyCSS" class="text-[10px] border border-border px-2 py-1 rounded">应用</button>
+                    </div>
+                    <button @click="deleteChar" class="w-full py-2.5 bg-red-50 text-red-500 rounded-lg text-xs font-medium">删除当前梦角</button>
+                </div>
+            </div>
+        </transition>
+        <!-- 通话全屏 -->
+        <transition name="fade">
+            <div v-if="call.open && !call.minimized" class="absolute inset-0 z-[100] bg-black/80 backdrop-blur-xl flex flex-col items-center justify-center p-6 text-white">
+                <button @click="call.minimized=true" class="absolute top-6 right-6 text-white/70 hover:text-white flex items-center gap-1 text-sm">最小化 <i data-lucide="chevron-down" class="w-5 h-5"></i></button>
+                <div class="w-24 h-24 rounded-full overflow-hidden bg-gray-800 mb-6 animate-pulse">
+                    <img v-if="callChar && callChar.avatar" :src="callChar.avatar" class="w-full h-full object-cover">
+                    <div v-else class="w-full h-full flex items-center justify-center text-3xl">{{ callChar ? displayName(callChar).charAt(0) : '?' }}</div>
+                </div>
+                <h2 class="text-xl font-medium mb-2">{{ callChar ? displayName(callChar) : '' }}</h2>
+                <div class="text-white/60 text-xs mb-12">
+                    <template v-if="call.state === 'calling'">正在呼叫...</template>
+                    <template v-else-if="call.state === 'active'">{{ fmtDur(call.seconds) }}</template>
+                    <template v-else-if="call.state === 'rejected'">对方拒绝了通话</template>
+                </div>
+                <button @click="endCall" class="w-16 h-16 rounded-full bg-red-500 flex items-center justify-center shadow-lg">
+                    <i data-lucide="phone-off" class="w-6 h-6"></i>
+                </button>
+            </div>
+        </transition>
+        <!-- 通话最小化悬浮胶囊 -->
+        <div v-if="call.open && call.minimized" class="call-float-bubble" @click="call.minimized=false">
+            <div class="w-7 h-7 rounded-full overflow-hidden bg-gray-700 shrink-0">
+                <img v-if="callChar&&callChar.avatar" :src="callChar.avatar" class="w-full h-full object-cover">
+                <div v-else class="w-full h-full flex items-center justify-center text-xs">{{ callChar?displayName(callChar).charAt(0):'?' }}</div>
+            </div>
+            <div class="text-xs">
+                <div>{{ callChar?displayName(callChar):'' }}</div>
+                <div class="text-white/70">{{ call.state==='active'?fmtDur(call.seconds):'呼叫中' }}</div>
+            </div>
+            <button @click.stop="endCall" class="text-red-400 hover:text-red-300 ml-1"><i data-lucide="phone-off" class="w-4 h-4"></i></button>
+        </div>
+        <!-- 写信 -->
+        <transition name="fade">
+            <div v-if="showLetter" class="absolute inset-0 z-[80] bg-bg/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="bg-surface w-full max-w-sm rounded-2xl p-6 shadow-2xl max-h-[80vh] flex flex-col border border-border">
+                    <h2 class="text-sm font-medium tracking-widest mb-4">写一封信</h2>
+                    <select v-model="letterForm.charId" class="w-full bg-bg px-3 py-2 rounded-lg mb-3 text-sm outline-none">
+                        <option v-for="c in chars" :key="c.id" :value="c.id">致 {{ displayName(c) }}</option>
+                    </select>
+                    <label class="w-full bg-bg px-3 py-2 rounded-lg mb-3 text-sm text-center cursor-pointer text-muted">
+                        {{ letterForm.image ? '已附带图片' : '附带图片 (选填)' }}
+                        <input type="file" accept="image/*" class="hidden" @change="uploadLetterImage">
+                    </label>
+                    <textarea v-model="letterForm.content" rows="4" placeholder="写下你的心里话..." class="w-full bg-bg p-3 rounded-lg mb-4 text-sm outline-none resize-none"></textarea>
+                    <div class="flex gap-3 text-xs">
+                        <button @click="showLetter = false" class="flex-1 py-2.5 border border-border rounded-lg">取消</button>
+                        <button @click="sendLetter" class="flex-1 py-2.5 bg-text text-surface rounded-lg">寄出</button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+        <!-- 发朋友圈 -->
+        <transition name="fade">
+            <div v-if="showMoment" class="absolute inset-0 z-[80] bg-bg/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="bg-surface w-full max-w-sm rounded-2xl p-6 shadow-2xl border border-border">
+                    <h2 class="text-sm font-medium tracking-widest mb-4">发表动态</h2>
+                    <textarea v-model="momentForm.content" rows="4" placeholder="有什么新鲜事？" class="w-full bg-bg p-3 rounded-lg mb-3 text-sm outline-none resize-none"></textarea>
+                    <label class="w-full bg-bg px-3 py-2 rounded-lg mb-4 text-sm text-center cursor-pointer text-muted block">
+                        {{ momentForm.image ? '已附带图片' : '添加图片' }}
+                        <input type="file" accept="image/*" class="hidden" @change="uploadMomentImage">
+                    </label>
+                    <div class="flex gap-3 text-xs">
+                        <button @click="showMoment = false" class="flex-1 py-2.5 border border-border rounded-lg">取消</button>
+                        <button @click="sendMoment" class="flex-1 py-2.5 bg-text text-surface rounded-lg">发布</button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+        <!-- 图片预览 -->
+        <transition name="fade">
+            <div v-if="previewImg" @click="previewImg = ''" class="absolute inset-0 z-[100] bg-black/90 flex items-center justify-center p-4">
+                <img :src="previewImg" class="max-w-full max-h-full object-contain">
+            </div>
+        </transition>
+        <!-- 添加梦角 -->
+        <transition name="fade">
+            <div v-if="showAddChar" class="absolute inset-0 z-[80] bg-bg/80 backdrop-blur-sm flex items-center justify-center p-4">
+                <div class="bg-surface w-full max-w-sm rounded-2xl p-6 shadow-2xl border border-border">
+                    <h2 class="text-sm font-medium tracking-widest mb-4">添加梦角</h2>
+                    <input v-model="newCharName" placeholder="名字" class="w-full bg-bg px-4 py-2.5 rounded-lg mb-3 text-sm outline-none">
+                    <input v-model="newCharNickname" placeholder="昵称（优先显示）" class="w-full bg-bg px-4 py-2.5 rounded-lg mb-6 text-sm outline-none">
+                    <div class="flex gap-3 text-xs">
+                        <button @click="showAddChar = false" class="flex-1 py-2.5 rounded-lg border border-border">取消</button>
+                        <button @click="addChar" class="flex-1 py-2.5 rounded-lg bg-text text-surface">确认</button>
+                    </div>
+                </div>
+            </div>
+        </transition>
+    </div>
+</div>
+<script>
+const { createApp, ref, reactive, computed, watch, nextTick, onMounted } = Vue;
+localforage.config({ name: 'JingYuApp', storeName: 'data_store' });
+createApp({
+    setup() {
+        const showSplash = ref(true);
+        const view = ref('home');
+        const homeTab = ref('chats');
+        const previewImg = ref('');
+
+        const me = reactive({ name: '我', avatar: '' });
+
+        const settings = reactive({
+            isDark: false, showAvatar: true, showNickname: false, sound: true, avatarRadius: 50, customCSS: '',
+            letterDelayMin: 5, letterDelayMax: 15, letterCountMin: 1, letterCountMax: 2,
+            momentDelayMin: 10, momentDelayMax: 60, momentCountMin: 1, momentCountMax: 3,
+            customFontData: '',
+            homeBg: '', homeBgOpacity: 0.3,
+            chatGlobalBg: '', chatGlobalBgOpacity: 0.3,
+            chatTransparentBar: false
+        });
+        const chars = ref([]);
+        const activeCharId = ref(null);
+        const activeChar = computed(() => chars.value.find(c => c.id === activeCharId.value));
+        const typingState = reactive({});
+        const inputText = ref('');
+        const showEmoji = ref(false);
+        const emojiList = ref("😀 😁 😂 🤣 😃 😄 😅 😆 😉 😊 😋 😎 😍 😘 😗 😙 😚 ☺️ 😶 😐 😑 😬 🙄 😯 😦 😧 😮 😲 🥱 😴 🤤 😪 😵 🤐 🥴 🤢 🤮 🤧 😷 🤒 🤕 🤑 🤠 😈 👿 👹 👺 🤡 💩 👻 💀 👽 👾 🤖 🎃 😺 😸 😹 😻 😼 😽 🙀 😿 😾 🙈 🙉 🙊 💋 💌 💘 💝 💖 💗 💓 💞 💕 💟 ❣️ 💔 ❤️ 🧡 💛 💚 💙 💜 🤎 🖤 🤍 💯 💢 💥 💫 💦 💨 🕳️ 💣 💬 👁️‍🗨️ 🗨️ 🗯️ 💤 👋 🤚 🖐️ ✋ 🖖 👌 🤏 ✌️ 🤞 🤟 🤘 🤙 👈 👉 👆 🖕 👇 ☝️ 👍 👎 ✊ 👊 🤛 🤜 👏 🙌 👐 🤲 🤝 🙏 ✍️ 💅 🤳 💪 🦾 🦿 🦵 🦶 👂 🦻 👃 🧠 🦷 眼睛 👁️ 👅 👄".split(" ").filter(e=>e.trim()));
+        const showAddChar = ref(false);
+        const showCharSettings = ref(false);
+        const showQaForm = ref(false);
+        const showLetter = ref(false);
+        const showMoment = ref(false);
+        const showProfile = ref(false);
+        const call = reactive({ open: false, state: 'calling', seconds: 0, minimized: false });
+        const callChar = ref(null);
+        let callTimer = null;
+        const newCharName = ref('');
+        const newCharNickname = ref('');
+        const letters = ref([]);
+        const moments = ref([]);
+        const letterForm = reactive({ charId: '', content: '', image: '' });
+        const momentForm = reactive({ content: '', image: '' });
+        const qaTypes = [
+            { val: 'single', label: '单选' },
+            { val: 'multiple', label: '多选' },
+            { val: 'sort', label: '排序' },
+            { val: 'text', label: '文字题' },
+            { val: 'satisfaction', label: '满意度' },
+            { val: 'willing', label: '意愿度' }
+        ];
+        const defaultQaForm = () => ({
+            type: 'single', question: '', images: [],
+            answers: [{ text: '', image: '' }],
+            delayMin: 40, delayMax: 120, repeat: true,
+            multMin: 2, multMax: 4
+        });
+        const qaForm = reactive(defaultQaForm());
+        const batchText = ref('');
+        const cardGroups = ref([{ id: 'g1', name: '默认回复', cards: [] }]);
+        const currentGroupId = ref('g1');
+        const currentGroup = computed(() => cardGroups.value.find(g => g.id === currentGroupId.value) || cardGroups.value[0]);
+        const newCardText = ref('');
+        // 长按消息菜单
+        const msgActionMenu = reactive({ show: false, x: 0, y: 0, msg: null });
+        const replyQuote = ref('');
+
+        const sortedChars = computed(() => {
+            return [...chars.value].sort((a, b) => {
+                if (a.pinned && !b.pinned) return -1;
+                if (!a.pinned && b.pinned) return 1;
+                const lastA = a.messages.length ? a.messages[a.messages.length-1].timestamp : 0;
+                const lastB = b.messages.length ? b.messages[b.messages.length-1].timestamp : 0;
+                return lastB - lastA;
+            });
+        });
+        const sortedLetters = computed(() => [...letters.value].sort((a, b) => b.time - a.time));
+        const sortedMoments = computed(() => [...moments.value].sort((a, b) => b.time - a.time));
+
+        const currentTabName = computed(() => {
+            const map = { chats: '消 息', letters: '信 箱', moments: '动 态', settings: '偏 好' };
+            return map[homeTab.value];
+        });
+        const displayName = (c) => c.nickname ? c.nickname : c.name;
+        const charName = (id) => {
+            const c = chars.value.find(x => x.id === id);
+            return c ? displayName(c) : '未知';
+        };
+        const lastTime = (c) => {
+            if (!c.messages.length) return '';
+            const d = new Date(c.messages[c.messages.length-1].timestamp);
+            return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+        };
+        const lastPreview = (c) => {
+            if (!c.messages.length) return '开始聊天吧';
+            const m = c.messages[c.messages.length-1];
+            return m.type === 'text' ? m.content : '[特殊消息]';
+        };
+        const formatTime = (ts) => {
+            const d = new Date(ts);
+            return `${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+        };
+        const formatDate = (ts) => {
+            const d = new Date(ts);
+            return `${(d.getMonth()+1).toString().padStart(2,'0')}/${d.getDate().toString().padStart(2,'0')} ${d.getHours().toString().padStart(2,'0')}:${d.getMinutes().toString().padStart(2,'0')}`;
+        };
+        const formatDateSeparator = (ts) => {
+            const d = new Date(ts);
+            const today = new Date();
+            if (d.toDateString() === today.toDateString()) return '今 日';
+            return `${(d.getMonth()+1).toString().padStart(2,'0')} / ${d.getDate().toString().padStart(2,'0')}`;
+        };
+        const fmtDur = (sec) => {
+            const m = Math.floor(sec / 60).toString().padStart(2, '0');
+            const s = (sec % 60).toString().padStart(2, '0');
+            return `${m}:${s}`;
+        };
+        const shouldShowDate = (msgs, i) => {
+            if (i === 0) return true;
+            return new Date(msgs[i].timestamp).toDateString() !== new Date(msgs[i-1].timestamp).toDateString();
+        };
+        const shouldShowAvatar = (msgs, i) => {
+            if (i === 0) return true;
+            if (msgs[i].sender !== msgs[i-1].sender) return true;
+            if (msgs[i].timestamp - msgs[i-1].timestamp > 60000) return true;
+            return false;
+        };
+
+        const calculateDaysTogether = (dateStr) => {
+            if (!dateStr) return 0;
+            const start = new Date(dateStr);
+            const now = new Date();
+            const startZero = new Date(start.getFullYear(), start.getMonth(), start.getDate());
+            const nowZero = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+            const diffTime = Math.abs(nowZero - startZero);
+            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        };
+        const applyTheme = () => {
+            if (settings.isDark) document.documentElement.classList.add('dark');
+            else document.documentElement.classList.remove('dark');
+        };
+        const applyCSS = () => {
+            let css = settings.customCSS || '';
+            if (activeChar.value && activeChar.value.bubbleCSS) css += '\n' + activeChar.value.bubbleCSS;
+            const styleEl = document.getElementById('custom-bubble-css');
+            styleEl.innerHTML = css;
+            // 移到最后确保覆盖 Tailwind
+            document.head.appendChild(styleEl);
+        };
+
+        // 字体应用逻辑
+        const applyFont = () => {
+            let css = '';
+            if (settings.customFontData) {
+                css = `
+                    @font-face {
+                        font-family: 'UserCustomFont';
+                        src: url(${settings.customFontData});
+                    }
+                    :root, body, input, textarea, button, .font-serif, .font-sans, .msg-bubble {
+                        font-family: 'UserCustomFont', 'Noto Serif SC', 'SimSun', serif !important;
+                    }
+                `;
+            }
+            document.getElementById('custom-font-css').innerHTML = css;
+        };
+        let audioCtx;
+        const playSound = (type) => {
+            if (!settings.sound) return;
+            try {
+                if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+                if(audioCtx.state === 'suspended') audioCtx.resume();
+                const osc = audioCtx.createOscillator();
+                const gain = audioCtx.createGain();
+                osc.connect(gain); gain.connect(audioCtx.destination);
+                osc.type = 'sine';
+                if (type === 'send') {
+                    osc.frequency.setValueAtTime(600, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(800, audioCtx.currentTime + 0.1);
+                } else {
+                    osc.frequency.setValueAtTime(800, audioCtx.currentTime);
+                    osc.frequency.exponentialRampToValueAtTime(600, audioCtx.currentTime + 0.1);
+                }
+                gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.1);
+                osc.start(); osc.stop(audioCtx.currentTime + 0.1);
+            } catch (e) {}
+        };
+
+        // 长按消息操作
+        const openMsgActionMenu = (e, msg) => {
+            const rect = e.currentTarget.getBoundingClientRect();
+            const container = document.getElementById('chat-container');
+            const containerRect = container.getBoundingClientRect();
+            msgActionMenu.x = rect.left - containerRect.left + rect.width/2;
+            msgActionMenu.y = rect.top - containerRect.top - 10;
+            msgActionMenu.msg = msg;
+            msgActionMenu.show = true;
+        };
+        const closeMsgActionMenu = () => { msgActionMenu.show = false; msgActionMenu.msg = null; };
+        const quoteSelectedMsg = () => {
+            if (!msgActionMenu.msg) return;
+            const m = msgActionMenu.msg;
+            let text = '';
+            if (m.type === 'text') text = m.content;
+            else if (m.type === 'qa') text = m.qaData.question;
+            else text = '[媒体消息]';
+            replyQuote.value = text.length > 30 ? text.slice(0,30)+'...' : text;
+            closeMsgActionMenu();
+        };
+        const deleteSelectedMsg = () => {
+            if (!msgActionMenu.msg || !activeChar.value) return;
+            activeChar.value.messages = activeChar.value.messages.filter(m => m.id !== msgActionMenu.msg.id);
+            closeMsgActionMenu();
+        };
+
+        const openChat = (id) => {
+            activeCharId.value = id;
+            view.value = 'chat';
+            nextTick(() => { scrollToBottom(); lucide.createIcons(); applyCSS(); });
+        };
+        const openAddChar = () => { newCharName.value = ''; newCharNickname.value = ''; showAddChar.value = true; };
+        const addChar = () => {
+            if (!newCharName.value.trim()) return;
+            chars.value.push({
+                id: Date.now().toString(),
+                name: newCharName.value.trim(),
+                nickname: newCharNickname.value.trim(),
+                avatar: '', pinned: false, messages: [],
+                bg: '', bgOpacity: 0.3, bubbleCSS: '',
+                delayMin: 1, delayMax: 3, countMin: 1, countMax: 2,
+                callRejectProb: 50,
+                gender: '', age: '', birthday: '', togetherDate: ''
+            });
+            showAddChar.value = false;
+        };
+        const togglePin = (c) => { c.pinned = !c.pinned; };
+
+        const deleteChar = () => {
+            if (confirm('确认删除该梦角及所有记录？')) {
+                chars.value = chars.value.filter(c => c.id !== activeCharId.value);
+                showCharSettings.value = false;
+                view.value = 'home';
+                activeCharId.value = null;
+            }
+        };
+        const deleteCharById = (id) => {
+            if (confirm('确认删除该梦角及所有记录？')) {
+                chars.value = chars.value.filter(c => c.id !== id);
+                if (activeCharId.value === id) {
+                    view.value = 'home';
+                    activeCharId.value = null;
+                }
+            }
+        };
+        const deleteLetter = (id) => {
+            if (confirm('确认删除这封信？')) {
+                letters.value = letters.value.filter(l => l.id !== id);
+            }
+        };
+        const deleteMoment = (id) => {
+            if (confirm('确认删除这条动态？')) {
+                moments.value = moments.value.filter(m => m.id !== id);
+            }
+        };
+        const scrollToBottom = () => {
+            const el = document.getElementById('chat-container');
+            if (el) el.scrollTop = el.scrollHeight;
+        };
+        const sendMsg = (type, content = null) => {
+            if (!activeChar.value) return;
+            let text = content;
+            if (type === 'text') {
+                if (!inputText.value.trim()) return;
+                text = inputText.value.trim();
+                inputText.value = '';
+            }
+            const msgData = { id: Date.now().toString(), sender: 'me', type, content: text, timestamp: Date.now() };
+            if (replyQuote.value) msgData.quoteContent = replyQuote.value;
+            activeChar.value.messages.push(msgData);
+            replyQuote.value = '';
+            playSound('send');
+            nextTick(() => scrollToBottom());
+            triggerReply(activeChar.value);
+        };
+        const triggerReply = (c) => {
+            if (typingState[c.id]) return;
+            typingState[c.id] = true;
+            nextTick(() => scrollToBottom());
+            const delay = (Math.random() * (c.delayMax - c.delayMin) + c.delayMin) * 1000;
+            setTimeout(() => {
+                typingState[c.id] = false;
+                const count = Math.floor(Math.random() * (c.countMax - c.countMin + 1)) + c.countMin;
+                let allCards = cardGroups.value.flatMap(g => g.cards);
+                if (allCards.length === 0) allCards = [{ text: '...' }];
+                for (let i = 0; i < count; i++) {
+                    setTimeout(() => {
+                        const card = allCards[Math.floor(Math.random() * allCards.length)];
+                        c.messages.push({ id: Date.now().toString() + i, sender: 'them', type: 'text', content: card.text, timestamp: Date.now() });
+                        playSound('receive');
+                        nextTick(() => scrollToBottom());
+                    }, i * 800);
+                }
+            }, delay);
+        };
+        const openQaForm = () => {
+            Object.assign(qaForm, defaultQaForm());
+            batchText.value = '';
+            showQaForm.value = true;
+            nextTick(() => lucide.createIcons());
+        };
+        const addAnswerLine = (index) => {
+            qaForm.answers.splice(index + 1, 0, { text: '', image: '' });
+        };
+        const importBatchAnswers = () => {
+            const lines = batchText.value.split('\n').filter(l => l.trim());
+            if (lines.length) {
+                lines.forEach(line => {
+                    qaForm.answers.push({ text: line.trim(), image: '' });
+                });
+                batchText.value = '';
+            }
+        };
+        const sendQa = () => {
+            if (!qaForm.question.trim()) return alert('请输入题目');
+            if (!['text','satisfaction','willing'].includes(qaForm.type)) {
+                if (qaForm.answers.length === 0 || !qaForm.answers[0].text.trim()) return alert('请输入至少一个答案');
+            }
+            if (!activeChar.value) return;
+            const typeLabel = qaTypes.find(t => t.val === qaForm.type)?.label || '出题';
+            const qaData = { ...JSON.parse(JSON.stringify(qaForm)), typeLabel, pending: true, resultText: '', resultImage: '' };
+            activeChar.value.messages.push({
+                id: Date.now().toString(),
+                sender: 'me',
+                type: 'qa',
+                qaData: qaData,
+                timestamp: Date.now()
+            });
+            playSound('send');
+            nextTick(() => scrollToBottom());
+            showQaForm.value = false;
+
+            const delay = (Math.random() * (qaForm.delayMax - qaForm.delayMin) + qaForm.delayMin) * 1000;
+            setTimeout(() => {
+                let replyText = '';
+                let replyImage = '';
+                const validAnswers = qaForm.answers.filter(a => a.text.trim());
+
+                if (qaForm.type === 'single') {
+                    const pick = validAnswers[Math.floor(Math.random() * validAnswers.length)];
+                    replyText = pick.text;
+                    replyImage = pick.image || '';
+                } else if (qaForm.type === 'multiple') {
+                    const shuffled = [...validAnswers].sort(() => 0.5 - Math.random());
+                    let min = Math.max(1, qaForm.multMin);
+                    let max = Math.min(validAnswers.length, qaForm.multMax);
+                    if (min > max) min = max;
+                    const count = Math.floor(Math.random() * (max - min + 1)) + min;
+                    const picks = shuffled.slice(0, count);
+                    replyText = picks.map(p => p.text).join('，');
+                } else if (qaForm.type === 'sort') {
+                    const shuffled = [...validAnswers].sort(() => 0.5 - Math.random());
+                    replyText = shuffled.map((p, i) => `${i+1}. ${p.text}`).join('\n');
+                } else if (qaForm.type === 'text') {
+                    let allCards = cardGroups.value.flatMap(g => g.cards);
+                    if (allCards.length) {
+                        replyText = allCards[Math.floor(Math.random() * allCards.length)].text;
+                    } else {
+                        replyText = validAnswers[0] ? validAnswers[0].text : '嗯。';
+                    }
+                } else if (qaForm.type === 'satisfaction') {
+                    const score = Math.floor(Math.random() * 10) + 1;
+                    replyText = `满意度 ${score} / 10`;
+                } else if (qaForm.type === 'willing') {
+                    const score = Math.floor(Math.random() * 10) + 1;
+                    replyText = `意愿度 ${score} / 10`;
+                }
+
+                // 回填到卡片
+                const msg = activeChar.value.messages.find(m => m.type === 'qa' && m.qaData && m.qaData.pending);
+                if (msg) {
+                    msg.qaData.pending = false;
+                    msg.qaData.resultText = replyText;
+                    msg.qaData.resultImage = replyImage;
+                }
+                playSound('receive');
+                nextTick(() => scrollToBottom());
+
+                if (!qaForm.repeat) {
+                    Object.assign(qaForm, defaultQaForm());
+                }
+            }, delay);
+        };
+        const compressImage = (file, maxSize, callback) => {
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    let w = img.width, h = img.height;
+                    if (w > maxSize) { h = h * maxSize / w; w = maxSize; }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    callback(canvas.toDataURL('image/jpeg', 0.8));
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+        };
+        const uploadAvatar = (e) => { if(e.target.files[0]) compressImage(e.target.files[0], 200, base64 => me.avatar = base64); };
+        const uploadCharAvatar = (e) => { if(e.target.files[0]) compressImage(e.target.files[0], 200, base64 => activeChar.value.avatar = base64); };
+        const uploadCharBg = (e) => { if(e.target.files[0]) compressImage(e.target.files[0], 800, base64 => activeChar.value.bg = base64); };
+        const uploadHomeBg = (e) => { if(e.target.files[0]) compressImage(e.target.files[0], 800, base64 => settings.homeBg = base64); };
+        const uploadChatGlobalBg = (e) => { if(e.target.files[0]) compressImage(e.target.files[0], 800, base64 => settings.chatGlobalBg = base64); };
+        const uploadMedia = (e, type) => {
+            if(!e.target.files[0]) return;
+            if (type === 'image') compressImage(e.target.files[0], 800, base64 => sendMsg('image', base64));
+            else {
+                const reader = new FileReader();
+                reader.onload = ev => sendMsg('video', ev.target.result);
+                reader.readAsDataURL(e.target.files[0]);
+            }
+            e.target.value = '';
+        };
+        const uploadLetterImage = (e) => { if(e.target.files[0]) compressImage(e.target.files[0], 800, base64 => letterForm.image = base64); };
+        const uploadMomentImage = (e) => { if(e.target.files[0]) compressImage(e.target.files[0], 800, base64 => momentForm.image = base64); };
+        const uploadQaImages = (e) => {
+            const files = Array.from(e.target.files);
+            files.slice(0, 3 - qaForm.images.length).forEach(file => {
+                compressImage(file, 800, base64 => qaForm.images.push(base64));
+            });
+            e.target.value = '';
+        };
+        const uploadAnswerImage = (e, index) => {
+            if(e.target.files[0]) compressImage(e.target.files[0], 800, base64 => qaForm.answers[index].image = base64);
+        };
+
+        // 上传字体 15MB
+        const uploadFont = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (file.size > 15 * 1024 * 1024) {
+                alert('字体文件过大，请上传 15MB 以内的文件');
+                e.target.value = '';
+                return;
+            }
+            const reader = new FileReader();
+            reader.onload = ev => {
+                settings.customFontData = ev.target.result;
+                applyFont();
+                alert('字体上传成功！');
+            };
+            reader.readAsDataURL(file);
+            e.target.value = '';
+        };
+
+        const clearFont = () => {
+            settings.customFontData = '';
+            applyFont();
+        };
+        const addGroup = () => {
+            const name = prompt('分组名称：');
+            if (name) { const id = 'g_' + Date.now(); cardGroups.value.push({ id, name, cards: [] }); currentGroupId.value = id; }
+        };
+        const addCard = () => {
+            if (newCardText.value.trim()) {
+                currentGroup.value.cards.push({ id: Date.now().toString(), text: newCardText.value.trim() });
+                newCardText.value = '';
+            }
+        };
+        const removeCard = (i) => { currentGroup.value.cards.splice(i, 1); };
+        const dedupeAll = () => {
+            const seen = new Set();
+            cardGroups.value.forEach(g => { g.cards = g.cards.filter(c => { if (seen.has(c.text)) return false; seen.add(c.text); return true; }); });
+            alert('去重完成');
+        };
+        const exportCards = (format) => {
+            let dataStr = format === 'json' ? JSON.stringify(cardGroups.value, null, 2) : cardGroups.value.map(g => `[${g.name}]\n` + g.cards.map(c => c.text).join('\n')).join('\n\n');
+            const blob = new Blob([dataStr], { type: 'text/plain;charset=utf-8' });
+            const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `cards.${format}`; a.click();
+        };
+
+        // 字卡导入
+        const importCards = (e) => {
+            if (!e.target.files || !e.target.files[0]) return;
+            const file = e.target.files[0];
+            const reader = new FileReader();
+
+            reader.onload = ev => {
+                try {
+                    const text = ev.target.result;
+                    if (file.name.endsWith('.json')) {
+                        const parsed = JSON.parse(text);
+                        let newGroups = [];
+                        if (Array.isArray(parsed)) {
+                            newGroups = parsed.map(g => ({
+                                id: 'g_' + Date.now() + Math.random(),
+                                name: g.name || '未命名',
+                                cards: (g.items || g.cards || g.replies || []).map(t => ({
+                                    id: Date.now().toString() + Math.random(),
+                                    text: typeof t === 'string' ? t : (t.text || '')
+                                }))
+                            }));
+                        } else if (parsed.customReplyGroups) {
+                            newGroups = parsed.customReplyGroups.map(g => ({
+                                id: 'g_' + Date.now() + Math.random(),
+                                name: g.name || '未命名',
+                                cards: (g.items || []).map(t => ({
+                                    id: Date.now().toString() + Math.random(),
+                                    text: t
+                                }))
+                            }));
+                            if (parsed.customReplies && parsed.customReplies.length > 0) {
+                                newGroups.unshift({
+                                    id: 'g_all_' + Date.now(),
+                                    name: '全部字卡',
+                                    cards: parsed.customReplies.map(t => ({
+                                        id: Date.now().toString() + Math.random(),
+                                        text: t
+                                    }))
+                                });
+                            }
+                        } else if (parsed.items || parsed.cards || parsed.replies) {
+                            newGroups.push({
+                                id: 'g_' + Date.now(),
+                                name: parsed.name || '导入分组',
+                                cards: (parsed.items || parsed.cards || parsed.replies).map(t => ({
+                                    id: Date.now().toString() + Math.random(),
+                                    text: typeof t === 'string' ? t : (t.text || '')
+                                }))
+                            });
+                        }
+                        if (newGroups.length > 0) {
+                            cardGroups.value = [...cardGroups.value, ...newGroups];
+                            currentGroupId.value = cardGroups.value[cardGroups.value.length - 1].id;
+                            alert(`导入成功！共导入了 ${newGroups.length} 个分组`);
+                        } else {
+                            alert('文件解析成功，但未找到有效的字卡数据，请检查JSON格式。');
+                        }
+                    } else {
+                        const lines = text.split('\n').map(l => l.trim()).filter(l => l);
+                        if (lines.length > 0) {
+                            const newGroup = { id: 'g_' + Date.now(), name: '导入分组', cards: [] };
+                            lines.forEach(l => newGroup.cards.push({ id: Date.now().toString()+Math.random(), text: l }));
+                            cardGroups.value.push(newGroup);
+                            currentGroupId.value = newGroup.id;
+                            alert(`导入成功！共导入 ${lines.length} 条字卡`);
+                        } else {
+                            alert('TXT文件中没有有效内容');
+                        }
+                    }
+                } catch (err) {
+                    console.error(err);
+                    alert('导入失败！错误信息：' + err.message + '\n请确保JSON格式正确。');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        };
+
+        // 全局数据导入导出
+        const exportAllData = () => {
+            const data = {
+                chars: chars.value,
+                me: me,
+                settings: settings,
+                cardGroups: cardGroups.value,
+                letters: letters.value,
+                moments: moments.value,
+                exportTime: Date.now()
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json;charset=utf-8' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = `静语备份_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+        };
+        const importAllData = (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+            if (!confirm('导入将覆盖当前全部数据，确认继续？')) { e.target.value = ''; return; }
+            const reader = new FileReader();
+            reader.onload = ev => {
+                try {
+                    const data = JSON.parse(ev.target.result);
+                    if (data.chars) chars.value = data.chars;
+                    if (data.me) Object.assign(me, data.me);
+                    if (data.settings) Object.assign(settings, data.settings);
+                    if (data.cardGroups) cardGroups.value = data.cardGroups;
+                    if (data.letters) letters.value = data.letters;
+                    if (data.moments) moments.value = data.moments;
+                    applyTheme(); applyCSS(); applyFont();
+                    alert('导入成功！');
+                } catch (err) {
+                    alert('导入失败：文件格式不正确');
+                }
+            };
+            reader.readAsText(file);
+            e.target.value = '';
+        };
+
+        const startCall = (c) => {
+            callChar.value = c; call.open = true; call.state = 'calling'; call.seconds = 0; call.minimized = false;
+            setTimeout(() => {
+                const rejectRate = c.callRejectProb || 50;
+                if (Math.random() * 100 < rejectRate) {
+                    call.state = 'rejected';
+                    setTimeout(() => { if(call.state === 'rejected') call.open = false; }, 2000);
+                } else {
+                    call.state = 'active';
+                    callTimer = setInterval(() => { call.seconds++; }, 1000);
+                }
+            }, 3000);
+        };
+        const endCall = () => { clearInterval(callTimer); call.open = false; call.minimized = false; };
+        const openLetter = () => {
+            if (chars.value.length === 0) return alert('请先添加梦角');
+            letterForm.charId = chars.value[0].id; letterForm.content = ''; letterForm.image = ''; showLetter.value = true;
+        };
+        const sendLetter = () => {
+            if (!letterForm.content.trim()) return;
+            const newLetter = { id: Date.now().toString(), charId: letterForm.charId, content: letterForm.content, image: letterForm.image, time: Date.now(), replied: false, replyTexts: [] };
+            letters.value.push(newLetter); showLetter.value = false;
+
+            const delay = (Math.random() * (settings.letterDelayMax - settings.letterDelayMin) + settings.letterDelayMin) * 1000;
+            const count = Math.floor(Math.random() * (settings.letterCountMax - settings.letterCountMin + 1)) + settings.letterCountMin;
+            setTimeout(() => {
+                let cards = cardGroups.value.flatMap(g => g.cards);
+                newLetter.replied = true;
+                for(let i=0; i<count; i++) {
+                    newLetter.replyTexts.push(cards.length ? cards[Math.floor(Math.random() * cards.length)].text : '收到你的信了。');
+                }
+            }, delay);
+        };
+        const openMoment = () => { momentForm.content = ''; momentForm.image = ''; showMoment.value = true; };
+        const sendMoment = () => {
+            if (!momentForm.content.trim()) return;
+            const newMoment = { id: Date.now().toString(), content: momentForm.content, image: momentForm.image, time: Date.now(), comments: [], pending: [] };
+            moments.value.push(newMoment); showMoment.value = false;
+            if (chars.value.length > 0) {
+                const randomChar = chars.value[Math.floor(Math.random() * chars.value.length)];
+                newMoment.pending.push(randomChar.id);
+
+                const delay = (Math.random() * (settings.momentDelayMax - settings.momentDelayMin) + settings.momentDelayMin) * 1000;
+                const count = Math.floor(Math.random() * (settings.momentCountMax - settings.momentCountMin + 1)) + settings.momentCountMin;
+                setTimeout(() => {
+                    newMoment.pending = [];
+                    let cards = cardGroups.value.flatMap(g => g.cards);
+                    for(let i=0; i<count; i++) {
+                        newMoment.comments.push({ charId: randomChar.id, text: cards.length ? cards[Math.floor(Math.random() * cards.length)].text : '赞。', time: Date.now() });
+                    }
+                }, delay);
+            }
+        };
+        const insertEmoji = (e) => { inputText.value += e; showEmoji.value = false; };
+        let saveTimer;
+        const saveData = () => {
+            clearTimeout(saveTimer);
+            saveTimer = setTimeout(() => {
+                localforage.setItem('jingyu_data', { chars: chars.value, me, settings, cardGroups: cardGroups.value, letters: letters.value, moments: moments.value });
+            }, 500);
+        };
+        watch([chars, me, settings, cardGroups, letters, moments], saveData, { deep: true });
+        watch(() => settings.isDark, applyTheme);
+        onMounted(async () => {
+            try {
+                const data = await localforage.getItem('jingyu_data');
+                if (data) {
+                    if (data.chars) chars.value = data.chars;
+                    if (data.me) Object.assign(me, data.me);
+                    if (data.settings) Object.assign(settings, data.settings);
+                    if (data.cardGroups) cardGroups.value = data.cardGroups;
+                    if (data.letters) letters.value = data.letters;
+                    if (data.moments) moments.value = data.moments;
+                    // 旧数据迁移：callAcceptProb -> callRejectProb
+                    chars.value.forEach(c => {
+                        if (c.callAcceptProb !== undefined && c.callRejectProb === undefined) {
+                            c.callRejectProb = 100 - c.callAcceptProb;
+                            delete c.callAcceptProb;
+                        }
+                        if (c.callRejectProb === undefined) c.callRejectProb = 50;
+                    });
+                }
+            } catch (e) {}
+            applyTheme(); applyCSS(); applyFont(); lucide.createIcons();
+            setTimeout(() => { showSplash.value = false; }, 1500);
+        });
+        watch([view, homeTab, showCharSettings, showQaForm, showLetter, showMoment, showEmoji, showProfile, call], () => {
+            nextTick(() => lucide.createIcons());
+        });
+        return {
+            showSplash, view, homeTab, currentTabName, previewImg,
+            me, settings, chars, activeChar, typingState, inputText, showEmoji, emojiList,
+            showAddChar, showCharSettings, showQaForm, showLetter, showMoment, showProfile,
+            call, callChar, letters, moments,
+            newCharName, newCharNickname, letterForm, momentForm,
+            qaTypes, qaForm, batchText,
+            cardGroups, currentGroupId, currentGroup, newCardText,
+            sortedChars, sortedLetters, sortedMoments,
+            msgActionMenu, replyQuote,
+            displayName, charName, lastTime, lastPreview, formatTime, formatDate, formatDateSeparator, fmtDur,
+            shouldShowDate, shouldShowAvatar, applyTheme, applyCSS, applyFont, calculateDaysTogether,
+            openChat, openAddChar, addChar, togglePin, deleteChar, deleteCharById, deleteLetter, deleteMoment, sendMsg,
+            uploadAvatar, uploadCharAvatar, uploadCharBg, uploadHomeBg, uploadChatGlobalBg, uploadMedia, uploadLetterImage, uploadMomentImage, uploadFont, clearFont,
+            uploadQaImages, uploadAnswerImage,
+            addGroup, addCard, removeCard, dedupeAll, exportCards, importCards,
+            openQaForm, addAnswerLine, importBatchAnswers, sendQa,
+            startCall, endCall, openLetter, sendLetter, openMoment, sendMoment, insertEmoji,
+            openMsgActionMenu, closeMsgActionMenu, quoteSelectedMsg, deleteSelectedMsg,
+            exportAllData, importAllData
+        };
+    }
+}).mount('#app');
+</script>
+</body>
+</html>
